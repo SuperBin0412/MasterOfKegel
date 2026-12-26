@@ -176,6 +176,13 @@ function updateSession() {
     // 训练到目标时长就暂停，避免一首长歌让锻炼无意间过量。
     audio.pause();
     sessionStartedAt = null;
+    // 练习结束时同步切换按钮和状态灯，避免暂停后仍显示正在播放。
+    playButton.classList.remove("is-playing");
+    playButton.setAttribute("aria-label", "再练一遍");
+    document.querySelector("#playLabel").textContent = "再练一遍";
+    playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
+    sessionStage.querySelector(".stage-foot").classList.remove("is-active");
+    document.querySelector("#beatStatus").textContent = "本次练习完成";
     cueWord.textContent = "做得真好";
     cueWord.className = "cue-word lift-word";
     cueDetail.textContent = "今天的练习完成了。休息一下，记得自然呼吸。";

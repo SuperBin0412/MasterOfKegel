@@ -15,16 +15,13 @@ const bpmRange = document.querySelector("#bpmRange");
 const bpmValue = document.querySelector("#bpmValue");
 const cueVisual = document.querySelector("#cueVisual");
 const cueWord = document.querySelector("#cueWord");
-const cueDetail = document.querySelector("#cueDetail");
-const beatBars = [...document.querySelectorAll(".beat-bar span")];
 const sessionStage = document.querySelector("#sessionStage");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // 记录音频文件地址，替换曲目后及时释放旧资源。
 let currentAudioUrl = null;
 // 记录上一次音节提示步点，按实际播放进度修正动画漂移。
 let previousBeat = -1;
-// 记录跟练起点，避免切歌后继续使用旧曲目的节拍分析。
+// 记录当前歌曲识别到的拍速，换歌后重新估算。
 let detectedBpm = null;
 // 记录用户手动设定的速度，零表示跟随自动识别结果。
 let manualBpm = 0;
@@ -51,9 +48,9 @@ function formatTime(seconds) {
 function setSongLabel(file) {
   // 保留用户选择的原始文件名，仅在界面中隐藏音频扩展名。
   const cleanName = file.name.replace(/\.(mp3|m4a|wav|aac|ogg|flac|opus|weba)$/i, "");
-  songName.textContent = cleanName;
+  songName.textContent = "已选歌曲 · 点此更换";
   trackTitle.textContent = cleanName;
-  trackSubtitle.textContent = "本地音乐 · 选好节奏，开始跟练";
+  trackSubtitle.textContent = "";
 }
 
 /** 在浏览器允许时读取本地音频并估算稳定节拍。 */
@@ -133,8 +130,19 @@ function playCueTone() {
   oscillator.stop(cueAudioContext.currentTime + 0.1);
 }
 
+/** 同步主按钮播放状态和按钮文案。 */
+function setPlaybackButton(isPlaying, label) {
+  playButton.classList.toggle("is-playing", isPlaying);
+  playButton.setAttribute("aria-label", label);
+  document.querySelector("#playLabel").textContent = label;
+  playButton.querySelector("svg").innerHTML = isPlaying
+    ? "<path d=\"M7 5v14M17 5v14\"/>"
+    : "<path d=\"m9 5 11 7-11 7V5Z\"/>";
+}
+
 /** 按歌曲拍点轮换长音、短音和快音提示，并更新跟练进度。 */
 function updateSession() {
+  animationFrame = 0;
   if (audio.paused || !Number.isFinite(audio.duration)) return;
   const now = audio.currentTime;
   const beatLength = 60 / (manualBpm || detectedBpm || 110);
@@ -152,18 +160,10 @@ function updateSession() {
         : halfBeatNumber % 2 === 0;
     cueVisual.classList.toggle("lift", isLift);
     cueVisual.classList.toggle("release", !isLift);
-    cueWord.textContent = mode === "长音"
-      ? isLift ? "提——保持" : "放——休息"
-      : isLift ? "提！" : "放！";
+    cueWord.textContent = isLift ? "提" : "放";
     cueWord.className = `cue-word ${isLift ? "lift-word" : "release-word"}`;
-    cueDetail.textContent = mode === "长音"
-      ? isLift ? "轻轻提起，保持几拍；不要憋气。" : "慢慢放松几拍，顺畅呼吸。"
-      : mode === "短音"
-        ? isLift ? "短促提一下，下一拍放松。" : "放松一下，准备下一次。"
-        : isLift ? "跟上快拍，轻轻提一下。" : "马上放松，跟住节奏。";
-    document.querySelector("#cueEyebrow").textContent = `${mode}节 · ${mode === "长音" ? "稳住呼吸" : mode === "短音" ? "一拍一换" : "半拍一换"}`;
-    beatBars.forEach((bar, index) => bar.classList.toggle("active", index === (mode === "快音" ? halfBeatNumber % 8 : beatInPhrase % 8)));
-    document.querySelector("#beatStatus").textContent = `${mode}段 · ${manualBpm || detectedBpm || 110} BPM`;
+    document.querySelector("#cueEyebrow").textContent = mode;
+    document.querySelector("#beatStatus").textContent = `${manualBpm || detectedBpm || 110} BPM`;
     document.querySelector("#beatCount").textContent = `${formatTime(now)} / ${formatTime(audio.duration)}`;
     playCueTone();
   }
@@ -177,17 +177,14 @@ function updateSession() {
     audio.pause();
     sessionStartedAt = null;
     // 练习结束时同步切换按钮和状态灯，避免暂停后仍显示正在播放。
-    playButton.classList.remove("is-playing");
-    playButton.setAttribute("aria-label", "再练一遍");
-    document.querySelector("#playLabel").textContent = "再练一遍";
-    playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
-    sessionStage.querySelector(".stage-foot").classList.remove("is-active");
-    document.querySelector("#beatStatus").textContent = "本次练习完成";
-    cueWord.textContent = "做得真好";
-    cueWord.className = "cue-word lift-word";
-    cueDetail.textContent = "今天的练习完成了。休息一下，记得自然呼吸。";
-    document.querySelector("#sessionLabel").textContent = "练习完成";
-    document.querySelector("#cueEyebrow").textContent = "今天练得刚刚好";
+    sessionStage.classList.remove("is-active");
+    document.querySelector("#beatStatus").textContent = "练习完成";
+    cueWord.textContent = "放";
+    cueWord.className = "cue-word release-word";
+    cueVisual.classList.remove("lift");
+    cueVisual.classList.add("release");
+    document.querySelector("#cueEyebrow").textContent = "完成";
+    setPlaybackButton(false, "再练一遍");
   }
   if (!audio.paused) animationFrame = window.requestAnimationFrame(updateSession);
 }
@@ -196,6 +193,7 @@ function updateSession() {
 async function togglePlayback() {
   if (!audio.src) return;
   if (audio.paused) {
+    const playbackUrl = currentAudioUrl;
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     // 浏览器限制自动播放，声音提示上下文须在用户明确点击后创建。
     if (AudioContextClass && !cueAudioContext) {
@@ -204,46 +202,55 @@ async function togglePlayback() {
       cueGain.gain.value = 0.25;
       cueGain.connect(cueAudioContext.destination);
     }
-    if (cueAudioContext?.state === "suspended") await cueAudioContext.resume();
     try {
-      await audio.play();
-    } catch {
-      trackSubtitle.textContent = "这首歌暂时无法播放，请换一个音频文件试试";
+      // 先在用户点击当下请求播放，再异步恢复节拍提示音上下文。
+      const playRequest = audio.play();
+      if (cueAudioContext?.state === "suspended") void cueAudioContext.resume().catch(() => {});
+      await playRequest;
+    } catch (error) {
+      if (playbackUrl !== currentAudioUrl || error.name === "AbortError") return;
+      trackSubtitle.textContent = "无法播放，请更换歌曲";
       return;
     }
+    if (playbackUrl !== currentAudioUrl || audio.paused) return;
+    trackSubtitle.textContent = "";
     // 新一轮从当前播放位置重新计时；暂停后续播则沿用原练习起点。
     if (sessionStartedAt === null) sessionStartedAt = audio.currentTime;
-    document.querySelector("#sessionLabel").textContent = "跟着节奏来";
-    document.querySelector("#cueEyebrow").textContent = "长音 → 短音 → 快音";
-    sessionStage.querySelector(".stage-foot").classList.add("is-active");
+    sessionStage.classList.add("is-active");
     document.querySelector("#beatStatus").textContent = "正在跟随音乐";
-    playButton.classList.add("is-playing");
-    playButton.setAttribute("aria-label", "暂停歌曲和跟练");
-    document.querySelector("#playLabel").textContent = "暂停跟练";
-    playButton.querySelector("svg").innerHTML = "<path d=\"M7 5v14M17 5v14\"/>";
+    setPlaybackButton(true, "暂停跟练");
     previousBeat = -1;
     window.cancelAnimationFrame(animationFrame);
     updateSession();
   } else {
     audio.pause();
-    playButton.classList.remove("is-playing");
-    playButton.setAttribute("aria-label", "继续歌曲和跟练");
-    document.querySelector("#playLabel").textContent = "继续跟练";
-    playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
-    sessionStage.querySelector(".stage-foot").classList.remove("is-active");
-    document.querySelector("#beatStatus").textContent = "已暂停，随时继续";
+    setPlaybackButton(false, "继续跟练");
+    sessionStage.classList.remove("is-active");
+    document.querySelector("#beatStatus").textContent = "已暂停";
+    cueVisual.classList.remove("lift");
+    cueVisual.classList.add("release");
+    cueWord.textContent = "放";
+    cueWord.className = "cue-word release-word";
+    document.querySelector("#cueEyebrow").textContent = "暂停";
     window.cancelAnimationFrame(animationFrame);
   }
 }
 
-/** 读取本地歌曲并替换正在播放的文件。 */
+/** 导入本地歌曲后立即播放，同时异步识别拍速并隔离过期结果。 */
 async function handleSongSelection(event) {
   const file = event.currentTarget.files?.[0];
-  if (!file || !file.type.startsWith("audio/") && !/\.(mp3|m4a|wav|aac|ogg|flac|opus|weba)$/i.test(file.name)) return;
+  if (!file) return;
+  songInput.value = "";
+  if (/\.ncm$/i.test(file.name) || !file.type.startsWith("audio/") && !/\.(mp3|m4a|wav|aac|ogg|flac|opus|weba)$/i.test(file.name)) {
+    trackSubtitle.textContent = "请选择 MP3、WAV 或其他常见音频，NCM 暂不支持";
+    return;
+  }
   audio.pause();
   window.cancelAnimationFrame(animationFrame);
   if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
   currentAudioUrl = URL.createObjectURL(file);
+  // 每个异步任务绑定当次文件，避免快速换歌后旧结果覆盖新曲目。
+  const selectedUrl = currentAudioUrl;
   audio.src = currentAudioUrl;
   audio.load();
   sessionStartedAt = null;
@@ -257,30 +264,53 @@ async function handleSongSelection(event) {
   trackTime.textContent = "00:00 / 00:00";
   progressFill.style.width = "0%";
   progressThumb.style.left = "0%";
-  playButton.disabled = true;
-  playButton.classList.remove("is-playing");
-  playButton.setAttribute("aria-label", "播放歌曲并开始跟练");
-  document.querySelector("#playLabel").textContent = "开始跟练";
-  playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
-  cueWord.textContent = "正在听节奏";
-  cueWord.className = "cue-word";
-  cueDetail.textContent = "正在分析拍点，马上开始。";
-  document.querySelector("#sessionLabel").textContent = "正在准备";
-  document.querySelector("#beatStatus").textContent = "分析歌曲节奏中";
+  playButton.disabled = false;
+  setPlaybackButton(true, "暂停跟练");
+  cueVisual.classList.remove("lift");
+  cueVisual.classList.add("release");
+  cueWord.textContent = "放";
+  cueWord.className = "cue-word release-word";
+  document.querySelector("#cueEyebrow").textContent = "准备";
+  document.querySelector("#beatStatus").textContent = "正在识别节奏";
+  sessionStage.classList.add("is-active");
+  // 选歌来自用户手势，必须立即开始播放，不能等后台节拍分析结束。
+  sessionStartedAt = 0;
+  const playbackRequest = audio.play();
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (AudioContextClass && !cueAudioContext) {
+    cueAudioContext = new AudioContextClass();
+    cueGain = cueAudioContext.createGain();
+    cueGain.gain.value = 0.25;
+    cueGain.connect(cueAudioContext.destination);
+  }
+  if (cueAudioContext?.state === "suspended") void cueAudioContext.resume().catch(() => {});
+  playbackRequest.then(() => {
+    // 歌曲播放时持续刷新进度；手机浏览器加载元数据后会启动节拍动画。
+    if (selectedUrl !== currentAudioUrl || audio.paused) return;
+    window.cancelAnimationFrame(animationFrame);
+    updateSession();
+  }).catch((error) => {
+    if (selectedUrl !== currentAudioUrl || error.name === "AbortError") return;
+    sessionStartedAt = null;
+    sessionStage.classList.remove("is-active");
+    setPlaybackButton(false, "开始跟练");
+    const blocked = error.name === "NotAllowedError";
+    trackSubtitle.textContent = blocked ? "浏览器限制自动播放，点播放继续" : "无法播放，请更换歌曲";
+    document.querySelector("#beatStatus").textContent = blocked ? "点播放开始" : "无法播放";
+  });
   const tempo = await detectTempo(file);
-  // 结果回来前用户可能已换歌；文件名对应不上时丢弃过期节拍结果。
-  if (audio.src !== currentAudioUrl) return;
+  // 结果回来前用户可能已换歌；只接收当前文件的节拍结果。
+  if (selectedUrl !== currentAudioUrl) return;
   detectedBpm = tempo;
   bpmRange.disabled = false;
   bpmValue.textContent = tempo ? `${tempo} BPM` : "手动选择";
   bpmRange.value = String(tempo || 110);
-  cueWord.textContent = tempo ? "节奏已就绪" : "长短快轮换";
-  cueDetail.textContent = tempo ? `识别到约 ${tempo} 拍/分钟，长音、短音、快音跟着轮换。` : "自动识别不稳定，可以拖动下方滑杆调节节奏。";
-  document.querySelector("#sessionLabel").textContent = "准备好了吗？";
-  document.querySelector("#beatStatus").textContent = tempo ? `已找到节奏 · ${tempo} BPM` : "可手动调节练习速度";
-  playButton.disabled = false;
-  document.querySelector("#playLabel").textContent = "开始跟练";
-  trackSubtitle.textContent = "本地音乐 · 选好节奏，开始跟练";
+  // 识别结果返回时重置节拍相位，接上正在播放的歌曲。
+  previousBeat = -1;
+  if (!audio.paused) {
+    window.cancelAnimationFrame(animationFrame);
+    updateSession();
+  }
 }
 
 /** 跳转到歌曲的指定时间并同步训练节奏动画。 */
@@ -302,21 +332,17 @@ function resetWorkout() {
   window.cancelAnimationFrame(animationFrame);
   progressFill.style.width = "0%";
   progressThumb.style.left = "0%";
+  progressTrack.setAttribute("aria-valuenow", "0");
   trackTime.textContent = `00:00 / ${formatTime(audio.duration)}`;
-  cueWord.textContent = audio.src ? "跟着节奏" : "跟着节奏";
-  cueWord.className = "cue-word";
-  cueDetail.textContent = audio.src ? "歌曲一响，轻轻提起，再放松。" : "歌曲一响，轻轻提起，再放松。";
-  document.querySelector("#sessionLabel").textContent = "准备好了吗？";
-  document.querySelector("#beatStatus").textContent = audio.src ? "准备跟练" : "等待音乐开始";
+  cueWord.textContent = "放";
+  cueWord.className = "cue-word release-word";
+  document.querySelector("#beatStatus").textContent = audio.src ? "准备跟练" : "选歌开始";
   document.querySelector("#beatCount").textContent = "— / —";
-  document.querySelector("#cueEyebrow").textContent = audio.src ? "长音 → 短音 → 快音" : "先选一首歌";
-  sessionStage.querySelector(".stage-foot").classList.remove("is-active");
-  cueVisual.classList.remove("lift", "release");
-  beatBars.forEach((bar) => bar.classList.remove("active"));
-  playButton.classList.remove("is-playing");
-  playButton.setAttribute("aria-label", "播放歌曲并开始跟练");
-  document.querySelector("#playLabel").textContent = "开始跟练";
-  playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
+  document.querySelector("#cueEyebrow").textContent = "提 / 放";
+  sessionStage.classList.remove("is-active");
+  cueVisual.classList.remove("lift");
+  cueVisual.classList.add("release");
+  setPlaybackButton(false, audio.src ? "开始跟练" : "选好歌曲后开始");
 }
 
 // 选歌后在设备端分析节奏，不将音频或文件信息传给外部服务。
@@ -327,18 +353,25 @@ playButton.addEventListener("click", togglePlayback);
 audio.addEventListener("loadedmetadata", () => {
   trackTime.textContent = `00:00 / ${formatTime(audio.duration)}`;
   document.querySelector("#beatCount").textContent = `00:00 / ${formatTime(audio.duration)}`;
+  if (!audio.paused && animationFrame === 0) updateSession();
 });
 // 歌曲自然播放结束后恢复主按钮和可重新开始状态。
 audio.addEventListener("ended", () => {
   sessionStartedAt = null;
   window.cancelAnimationFrame(animationFrame);
-  playButton.classList.remove("is-playing");
-  playButton.setAttribute("aria-label", "重新播放歌曲并开始跟练");
-  document.querySelector("#playLabel").textContent = "再练一遍";
-  playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
-  sessionStage.querySelector(".stage-foot").classList.remove("is-active");
+  setPlaybackButton(false, "再练一遍");
+  sessionStage.classList.remove("is-active");
   document.querySelector("#beatStatus").textContent = "歌曲播放完成";
-  document.querySelector("#sessionLabel").textContent = "今天练得很好";
+  cueWord.textContent = "放";
+  cueWord.className = "cue-word release-word";
+  cueVisual.classList.remove("lift");
+  cueVisual.classList.add("release");
+  document.querySelector("#cueEyebrow").textContent = "完成";
+  trackTime.textContent = `${formatTime(audio.duration)} / ${formatTime(audio.duration)}`;
+  document.querySelector("#beatCount").textContent = trackTime.textContent;
+  progressFill.style.width = "100%";
+  progressThumb.style.left = "100%";
+  progressTrack.setAttribute("aria-valuenow", "100");
 });
 // 进度条支持触摸拖动、鼠标点击和键盘左右键微调。
 progressTrack.addEventListener("pointerdown", (event) => {

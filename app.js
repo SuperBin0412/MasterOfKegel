@@ -196,6 +196,7 @@ async function togglePlayback() {
     document.querySelector("#beatStatus").textContent = "正在跟随音乐";
     playButton.classList.add("is-playing");
     playButton.setAttribute("aria-label", "暂停歌曲和跟练");
+    document.querySelector("#playLabel").textContent = "暂停跟练";
     playButton.querySelector("svg").innerHTML = "<path d=\"M7 5v14M17 5v14\"/>";
     previousBeat = -1;
     window.cancelAnimationFrame(animationFrame);
@@ -204,6 +205,7 @@ async function togglePlayback() {
     audio.pause();
     playButton.classList.remove("is-playing");
     playButton.setAttribute("aria-label", "继续歌曲和跟练");
+    document.querySelector("#playLabel").textContent = "继续跟练";
     playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
     sessionStage.querySelector(".stage-foot").classList.remove("is-active");
     document.querySelector("#beatStatus").textContent = "已暂停，随时继续";
@@ -235,6 +237,7 @@ async function handleSongSelection(event) {
   playButton.disabled = true;
   playButton.classList.remove("is-playing");
   playButton.setAttribute("aria-label", "播放歌曲并开始跟练");
+  document.querySelector("#playLabel").textContent = "开始跟练";
   playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
   cueWord.textContent = "正在听节奏";
   cueWord.className = "cue-word";
@@ -253,6 +256,7 @@ async function handleSongSelection(event) {
   document.querySelector("#sessionLabel").textContent = "准备好了吗？";
   document.querySelector("#beatStatus").textContent = tempo ? `已找到节奏 · ${tempo} BPM` : "可手动调节练习速度";
   playButton.disabled = false;
+  document.querySelector("#playLabel").textContent = "开始跟练";
   trackSubtitle.textContent = "本地音乐 · 选好节奏，开始跟练";
 }
 
@@ -288,6 +292,7 @@ function resetWorkout() {
   beatBars.forEach((bar) => bar.classList.remove("active"));
   playButton.classList.remove("is-playing");
   playButton.setAttribute("aria-label", "播放歌曲并开始跟练");
+  document.querySelector("#playLabel").textContent = "开始跟练";
   playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
 }
 
@@ -306,6 +311,7 @@ audio.addEventListener("ended", () => {
   window.cancelAnimationFrame(animationFrame);
   playButton.classList.remove("is-playing");
   playButton.setAttribute("aria-label", "重新播放歌曲并开始跟练");
+  document.querySelector("#playLabel").textContent = "再练一遍";
   playButton.querySelector("svg").innerHTML = "<path d=\"m9 5 11 7-11 7V5Z\"/>";
   sessionStage.querySelector(".stage-foot").classList.remove("is-active");
   document.querySelector("#beatStatus").textContent = "歌曲播放完成";

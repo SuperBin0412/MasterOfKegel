@@ -26,6 +26,39 @@ button { color: inherit; }
 .hero h1 { margin: 0; font-family: "Noto Sans SC", sans-serif; font-size: clamp(27px, 7vw, 37px); font-weight: 800; letter-spacing: -1.5px; }
 .hero h1 span { color: var(--accent); }
 .hero p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hero-copy { min-width: 0; }
+.desk-scene { width: min(55%, 290px); height: auto; overflow: visible; }
+.scene-window { fill: #171a16; stroke: #363a31; stroke-width: 2; }
+.scene-window-line, .scene-desk-shadow { fill: none; stroke: #353830; stroke-width: 2; }
+.scene-desk { fill: #505443; }
+.scene-monitor { fill: #373a32; stroke: #818574; stroke-width: 2; }
+.scene-screen { fill: #20241d; }
+.scene-screen-curve { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 4; animation: screen-beat 1.4s ease-in-out infinite alternate; }
+.scene-monitor-stand { fill: none; stroke: #a4a697; stroke-width: 3; stroke-linecap: round; }
+.scene-keyboard { fill: #a4a697; }
+.scene-chair { fill: none; stroke: #777a6e; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.scene-shirt { fill: #879b54; }
+.scene-arm { fill: none; stroke: #d3a885; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.scene-hand { fill: #e2b594; }
+.scene-pants { fill: #777b82; }
+.scene-shoe { fill: #d3d0c3; }
+.scene-neck { fill: #d3a885; }
+.scene-face { fill: #e4b897; }
+.scene-hair { fill: #35332f; }
+.scene-earcup { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.scene-mic, .scene-audio-wave { fill: none; stroke: #d7deae; stroke-width: 2; stroke-linecap: round; }
+.scene-person { transform-box: fill-box; transform-origin: center bottom; animation: seated-groove 1.8s ease-in-out infinite; }
+.scene-head { transform-box: fill-box; transform-origin: center bottom; animation: headphone-nod 1.8s ease-in-out infinite; }
+.scene-audio-wave { opacity: .55; animation: sound-pulse 1s ease-in-out infinite alternate; }
+.scene-beat { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: beat-pop .85s ease-in-out infinite alternate; }
+.scene-beat-two { animation-delay: .2s; }
+.scene-beat-three { animation-delay: .4s; }
+@keyframes seated-groove { 0%, 100% { transform: translateY(0) rotate(0); } 48% { transform: translateY(-2px) rotate(-1deg); } }
+@keyframes headphone-nod { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(4deg); } }
+@keyframes sound-pulse { from { opacity: .28; } to { opacity: .95; } }
+@keyframes beat-pop { from { opacity: .35; transform: scale(.7); } to { opacity: 1; transform: scale(1.35); } }
+@keyframes screen-beat { from { opacity: .5; } to { opacity: 1; } }
 .workout-card { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .upload-zone { min-height: 100px; padding: 18px; display: flex; align-items: center; gap: 13px; border: 1px dashed #555a47; border-radius: 10px; background: #1d2019; cursor: pointer; transition: border-color .18s, background .18s; }
 .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: #22261c; }
@@ -98,6 +131,9 @@ button { color: inherit; }
   .app-shell { width: calc(100% - 28px); }
   .topbar { height: 58px; }
   .hero { padding: 24px 2px 18px; }
+  .hero h1 { font-size: 27px; }
+  .hero p { font-size: 10px; }
+  .desk-scene { width: 48%; margin-right: -5px; }
   .workout-card { padding: 14px; }
   .upload-zone { min-height: 90px; padding: 13px; }
   .upload-copy strong { font-size: 13px; }
@@ -113,4 +149,5 @@ button { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  .scene-person, .scene-head, .scene-audio-wave, .scene-beat, .scene-screen-curve { animation: none; }
 }

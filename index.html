@@ -20,8 +20,36 @@
     </header>
 
     <section class="hero" id="home">
-      <h1>选首歌，<span>开练。</span></h1>
-      <p>拖进来，或点一下选歌。</p>
+      <div class="hero-copy"><h1>选首歌，<span>开练。</span></h1><p>拖进来，或点一下选歌。</p></div>
+      <svg class="desk-scene" viewBox="0 0 360 184" role="img" aria-label="戴着耳机坐在工位前跟着音乐练习的人">
+        <path class="scene-window" d="M16 26h83v104H16z"/>
+        <path class="scene-window-line" d="M58 26v104M16 78h83"/>
+        <path class="scene-desk-shadow" d="M25 151h309"/>
+        <path class="scene-desk" d="M31 113h208v7H31zM48 120v42m175-42v42"/>
+        <path class="scene-monitor" d="M151 54h66a6 6 0 0 1 6 6v44h-78V60a6 6 0 0 1 6-6Z"/>
+        <path class="scene-screen" d="M156 60h56v38h-56z"/>
+        <path class="scene-screen-curve" d="M164 85c8-14 14 9 22-4s12-9 18-14"/>
+        <path class="scene-monitor-stand" d="M180 104v9m-17 0h35"/>
+        <path class="scene-keyboard" d="M142 115h67l-7 6h-53z"/>
+        <path class="scene-chair" d="M106 84h12v46h-12zm6 42v28m-14 0h29"/>
+        <g class="scene-person">
+          <path class="scene-shirt" d="M118 97c4-12 13-20 28-22h13c8 3 13 9 16 20l-3 23h-49z"/>
+          <path class="scene-arm" d="m128 99-22 16 3 5 26-12m28-11 20 17-3 5-25-12"/>
+          <path class="scene-hand" d="m103 112-5 4 5 6 7-3m77-4 5 4-5 6-7-4"/>
+          <path class="scene-pants" d="M130 117h35l8 17-4 20h-13l-3-20-10 20h-16l8-23z"/>
+          <path class="scene-shoe" d="M143 149h12v6h-20c0-4 3-6 8-6m28 0h12c4 0 8 2 8 6h-26z"/>
+          <g class="scene-head">
+            <path class="scene-neck" d="M144 73h13v12h-13z"/>
+            <path class="scene-face" d="M140 50c0-12 8-20 18-20s18 8 18 20v11c0 11-9 18-18 18s-18-7-18-18z"/>
+            <path class="scene-hair" d="M138 51c-2-16 7-26 21-26 13 0 21 9 20 24l-5-2-4-11c-6 7-17 10-30 9l-2 8z"/>
+            <path class="scene-earcup" d="M139 45a20 20 0 0 1 40 0m-40-1v12h5V45zm40 0v12h-5V45z"/>
+            <path class="scene-mic" d="M176 57q1 10-8 10"/>
+            <path class="scene-face-line" d="M161 58h1"/>
+          </g>
+        </g>
+        <g class="scene-audio-wave"><path d="M191 45q8 9 0 18m5-23q12 14 0 28"/></g>
+        <circle class="scene-beat scene-beat-one" cx="270" cy="57" r="4"/><circle class="scene-beat scene-beat-two" cx="285" cy="45" r="3"/><circle class="scene-beat scene-beat-three" cx="300" cy="59" r="5"/>
+      </svg>
     </section>
 
     <section class="workout-card" aria-label="节奏训练">
@@ -32,7 +60,7 @@
       <div class="progress-track" id="progressTrack" role="slider" aria-label="歌曲播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="progress-fill" id="progressFill"></span><span class="progress-thumb" id="progressThumb"></span></div>
       <button class="play-button" id="playButton" type="button" aria-label="播放歌曲并开始跟练" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7V5Z"/></svg><span id="playLabel">选好歌曲后开始</span></button>
 
-      <div class="session-stage" id="sessionStage"><div class="stage-head"><span><span class="live-dot"></span> READY WHEN YOU ARE</span><span id="sessionLabel">准备好了吗？</span></div><div class="cue-stage"><div class="cue-visual" id="cueVisual" aria-hidden="true"><span class="cue-ring cue-ring-outer"></span><span class="cue-ring cue-ring-inner"></span><span class="cue-orb"></span><span class="cue-spark cue-spark-one">✳</span><span class="cue-spark cue-spark-two">✦</span></div><div class="cue-content"><span class="cue-eyebrow" id="cueEyebrow">FOLLOW THE BEAT</span><div class="cue-word" id="cueWord">跟着节奏</div><p class="cue-detail" id="cueDetail">歌曲一响，轻轻提起，再放松。</p></div></div><div class="beat-bar" aria-label="四拍节奏指示器"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="stage-foot"><span><i class="status-dot"></i><span id="beatStatus">等待音乐开始</span></span><span id="beatCount">— / —</span></div></div>
+      <div class="session-stage" id="sessionStage"><div class="stage-head"><span><span class="live-dot"></span> 跟着节奏</span><span id="sessionLabel">准备好了吗？</span></div><div class="cue-stage"><div class="cue-visual" id="cueVisual" aria-hidden="true"><span class="cue-ring cue-ring-outer"></span><span class="cue-ring cue-ring-inner"></span><span class="cue-orb"></span><span class="cue-spark cue-spark-one">✳</span><span class="cue-spark cue-spark-two">✦</span></div><div class="cue-content"><span class="cue-eyebrow" id="cueEyebrow">先选一首歌</span><div class="cue-word" id="cueWord">提—放—</div><p class="cue-detail" id="cueDetail">跟着提示提起、放松，保持自然呼吸。</p></div></div><div class="beat-bar" aria-label="跟练节奏指示器"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="stage-foot"><span><i class="status-dot"></i><span id="beatStatus">等歌曲开始</span></span><span id="beatCount">— / —</span></div></div>
 
       <details class="settings"><summary>练习设置 <span>时长 · 节奏速度</span></summary><div class="control-strip"><div class="control-item"><span class="control-label">练习时长</span><div class="segmented" id="durationOptions"><button type="button" data-minutes="1">1 分钟</button><button type="button" class="selected" data-minutes="3">3 分钟</button><button type="button" data-minutes="5">5 分钟</button></div></div><div class="control-item bpm-control"><label class="control-label" for="bpmRange">节奏速度 <strong id="bpmValue">自动</strong></label><input id="bpmRange" type="range" min="55" max="180" value="110"><div class="bpm-endpoints"><span>慢一点</span><span>快一点</span></div></div></div></details>
 

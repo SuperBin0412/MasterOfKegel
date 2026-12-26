@@ -22,7 +22,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // 记录音频文件地址，替换曲目后及时释放旧资源。
 let currentAudioUrl = null;
-// 记录上一次节拍触发时间，按实际播放进度修正动画漂移。
+// 记录上一次音节提示步点，按实际播放进度修正动画漂移。
 let previousBeat = -1;
 // 记录跟练起点，避免切歌后继续使用旧曲目的节拍分析。
 let detectedBpm = null;
@@ -133,21 +133,37 @@ function playCueTone() {
   oscillator.stop(cueAudioContext.currentTime + 0.1);
 }
 
-/** 按歌曲时间显示提起和放松指引，并更新训练进度。 */
+/** 按歌曲拍点轮换长音、短音和快音提示，并更新跟练进度。 */
 function updateSession() {
   if (audio.paused || !Number.isFinite(audio.duration)) return;
   const now = audio.currentTime;
   const beatLength = 60 / (manualBpm || detectedBpm || 110);
-  const beatNumber = Math.floor(now / beatLength);
-  if (beatNumber !== previousBeat) {
-    previousBeat = beatNumber;
-    const isLift = beatNumber % 2 === 0;
+  // 每轮用八拍慢长音、四拍短音、四拍半拍快音，让节奏层次跟着歌曲反复变化。
+  const halfBeatNumber = Math.floor(now / beatLength * 2);
+  const beatInPhrase = Math.floor(halfBeatNumber / 2) % 16;
+  const mode = beatInPhrase < 8 ? "长音" : beatInPhrase < 12 ? "短音" : "快音";
+  const pulseNumber = mode === "快音" ? halfBeatNumber : Math.floor(halfBeatNumber / 2);
+  if (pulseNumber !== previousBeat) {
+    previousBeat = pulseNumber;
+    const isLift = mode === "长音"
+      ? beatInPhrase < 4
+      : mode === "短音"
+        ? beatInPhrase % 2 === 0
+        : halfBeatNumber % 2 === 0;
     cueVisual.classList.toggle("lift", isLift);
     cueVisual.classList.toggle("release", !isLift);
-    cueWord.textContent = isLift ? "轻轻提起" : "慢慢放松";
+    cueWord.textContent = mode === "长音"
+      ? isLift ? "提——保持" : "放——休息"
+      : isLift ? "提！" : "放！";
     cueWord.className = `cue-word ${isLift ? "lift-word" : "release-word"}`;
-    cueDetail.textContent = isLift ? "跟着这一拍，轻轻收紧盆底肌。" : "呼气放松，下一拍再继续。";
-    beatBars.forEach((bar, index) => bar.classList.toggle("active", index === beatNumber % beatBars.length));
+    cueDetail.textContent = mode === "长音"
+      ? isLift ? "轻轻提起，保持几拍；不要憋气。" : "慢慢放松几拍，顺畅呼吸。"
+      : mode === "短音"
+        ? isLift ? "短促提一下，下一拍放松。" : "放松一下，准备下一次。"
+        : isLift ? "跟上快拍，轻轻提一下。" : "马上放松，跟住节奏。";
+    document.querySelector("#cueEyebrow").textContent = `${mode}节 · ${mode === "长音" ? "稳住呼吸" : mode === "短音" ? "一拍一换" : "半拍一换"}`;
+    beatBars.forEach((bar, index) => bar.classList.toggle("active", index === (mode === "快音" ? halfBeatNumber % 8 : beatInPhrase % 8)));
+    document.querySelector("#beatStatus").textContent = `${mode}段 · ${manualBpm || detectedBpm || 110} BPM`;
     document.querySelector("#beatCount").textContent = `${formatTime(now)} / ${formatTime(audio.duration)}`;
     playCueTone();
   }
@@ -164,7 +180,7 @@ function updateSession() {
     cueWord.className = "cue-word lift-word";
     cueDetail.textContent = "今天的练习完成了。休息一下，记得自然呼吸。";
     document.querySelector("#sessionLabel").textContent = "练习完成";
-    document.querySelector("#cueEyebrow").textContent = "NICE AND EASY";
+    document.querySelector("#cueEyebrow").textContent = "今天练得刚刚好";
   }
   if (!audio.paused) animationFrame = window.requestAnimationFrame(updateSession);
 }
@@ -191,7 +207,7 @@ async function togglePlayback() {
     // 新一轮从当前播放位置重新计时；暂停后续播则沿用原练习起点。
     if (sessionStartedAt === null) sessionStartedAt = audio.currentTime;
     document.querySelector("#sessionLabel").textContent = "跟着节奏来";
-    document.querySelector("#cueEyebrow").textContent = "FOLLOW THE BEAT";
+    document.querySelector("#cueEyebrow").textContent = "长音 → 短音 → 快音";
     sessionStage.querySelector(".stage-foot").classList.add("is-active");
     document.querySelector("#beatStatus").textContent = "正在跟随音乐";
     playButton.classList.add("is-playing");
@@ -251,8 +267,8 @@ async function handleSongSelection(event) {
   bpmRange.disabled = false;
   bpmValue.textContent = tempo ? `${tempo} BPM` : "手动选择";
   bpmRange.value = String(tempo || 110);
-  cueWord.textContent = tempo ? "节奏已就绪" : "跟着音乐";
-  cueDetail.textContent = tempo ? `识别到约 ${tempo} 拍/分钟，轻轻提起，再慢慢放松。` : "自动识别不稳定，可以拖动下方滑杆调节节奏。";
+  cueWord.textContent = tempo ? "节奏已就绪" : "长短快轮换";
+  cueDetail.textContent = tempo ? `识别到约 ${tempo} 拍/分钟，长音、短音、快音跟着轮换。` : "自动识别不稳定，可以拖动下方滑杆调节节奏。";
   document.querySelector("#sessionLabel").textContent = "准备好了吗？";
   document.querySelector("#beatStatus").textContent = tempo ? `已找到节奏 · ${tempo} BPM` : "可手动调节练习速度";
   playButton.disabled = false;
@@ -286,7 +302,7 @@ function resetWorkout() {
   document.querySelector("#sessionLabel").textContent = "准备好了吗？";
   document.querySelector("#beatStatus").textContent = audio.src ? "准备跟练" : "等待音乐开始";
   document.querySelector("#beatCount").textContent = "— / —";
-  document.querySelector("#cueEyebrow").textContent = "FOLLOW THE BEAT";
+  document.querySelector("#cueEyebrow").textContent = audio.src ? "长音 → 短音 → 快音" : "先选一首歌";
   sessionStage.querySelector(".stage-foot").classList.remove("is-active");
   cueVisual.classList.remove("lift", "release");
   beatBars.forEach((bar) => bar.classList.remove("active"));
